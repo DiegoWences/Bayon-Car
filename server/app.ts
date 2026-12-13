@@ -45,7 +45,7 @@ async function readRow(c: Context, r: Rule) {
 }
 
 /** `test`: modo prueba, entra cualquiera con un botón. `setupCode`: permite crear la primera cuenta. */
-export type Options = { test?: boolean; setupCode?: string }
+export type Options = { test?: boolean; setupCode?: string; storageLimit?: number }
 
 export function createApp(db: pg.Pool, options: Options = {}) {
   const app = new Hono<Env>()
@@ -159,16 +159,18 @@ export function createApp(db: pg.Pool, options: Options = {}) {
   })
 
   api.get('/data', async (c) => {
-    const [profiles, car, events, files, reservations, readings] = await Promise.all([
+    const [profiles, car, events, files, reservations, readings, size] = await Promise.all([
       db.query('select id, name, color from users order by name'),
       db.query('select * from car'),
       db.query('select * from events order by happened_on desc, created_at desc'),
       db.query('select * from files order by created_at desc'),
       db.query(`select * from reservations where ends_at > now() - interval '400 days' order by starts_at`),
       db.query('select id, read_at, km, source from car_readings order by read_at desc limit 1000'),
+      db.query('select pg_database_size(current_database())::float8 as used'),
     ])
     return c.json({
       test: !!options.test,
+      storage: { used: size.rows[0].used, limit: options.storageLimit ?? 1024 ** 3 },
       profiles: profiles.rows, car: car.rows[0], events: events.rows,
       files: files.rows, reservations: reservations.rows, readings: readings.rows,
     })
@@ -205,8 +207,21 @@ export function createApp(db: pg.Pool, options: Options = {}) {
     const encoded = encodeURIComponent(name).replace(/['()*]/g, (ch) => `%${ch.charCodeAt(0).toString(16)}`)
     c.header('Content-Type', mime)
     c.header('Content-Disposition', `${mode}; filename*=UTF-8''${encoded}`)
-    c.header('Cache-Control', 'private, max-age=86400') // un archivo nunca cambia de contenido
     return c.body(new Uint8Array(data))
+  })
+
+  // Varios días de una vez: o entran todos o ninguno.
+  api.post('/reservations/bulk', async (c) => {
+    const body = await readBody(c)
+    const spans = body?.spans as { starts_at: unknown; ends_at: unknown }[] | undefined
+    if (!Array.isArray(spans) || !spans.length || spans.length > 100) throw bad('Datos no válidos')
+    if (spans.some((s) => typeof s?.starts_at !== 'string' || typeof s.ends_at !== 'string')) throw bad('Datos no válidos')
+    const { rowCount } = await db.query(
+      `insert into reservations (user_id, starts_at, ends_at, all_day, reason)
+       select $1, s, e, $4, $5 from unnest($2::timestamptz[], $3::timestamptz[]) as t (s, e)`,
+      [c.get('user'), spans.map((s) => s.starts_at), spans.map((s) => s.ends_at), body?.all_day !== false, body?.reason ?? null],
+    )
+    return c.json({ count: rowCount }, 201)
   })
 
   api.post('/:table', async (c) => {

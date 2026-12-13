@@ -5,6 +5,7 @@ import { describeSpan, onDay } from '../../lib/reservations'
 import type { Reservation } from '../../lib/types'
 import { Icon } from '../../ui/Icon'
 import { Person } from '../../ui/Sheet'
+import { BulkForm } from './BulkForm'
 import { DayBars } from './DayBars'
 import { ReservationForm } from './ReservationForm'
 
@@ -14,6 +15,9 @@ export function ReservationsPage() {
   const [month, setMonth] = useState(() => new Date(Number(now.slice(0, 4)), Number(now.slice(5, 7)) - 1, 1))
   const [day, setDay] = useState(now)
   const [form, setForm] = useState<{ reservation?: Reservation } | null>(null)
+  const [picked, setPicked] = useState<string[] | null>(null) // días marcados; null = modo normal
+  const [bulk, setBulk] = useState(false)
+  const toggle = (d: string) => setPicked((p) => p && (p.includes(d) ? p.filter((x) => x !== d) : [...p, d].sort()))
   const person = (id: string) => data.profiles.find((p) => p.id === id)!
 
   const grid = monthGrid(month.getFullYear(), month.getMonth())
@@ -33,7 +37,7 @@ export function ReservationsPage() {
           <h2 aria-live="polite">{fmtMonth(month)}</h2>
           <button className="btn-icon" aria-label="Mes siguiente" onClick={() => move(1)}><Icon name="right" /></button>
         </div>
-        <div className="calendar">
+        <div className={picked ? 'calendar multi' : 'calendar'}>
           {grid.slice(0, 7).map((d) => <span key={d} className="weekday" aria-hidden="true">{fmtWeekday(d)}</span>)}
           {grid.map((d) => {
             const list = onDay(d, data.reservations)
@@ -43,9 +47,10 @@ export function ReservationsPage() {
                 key={d}
                 className={Number(d.slice(5, 7)) - 1 === month.getMonth() ? undefined : 'outside'}
                 aria-label={`${fmtLong(d)}: ${who || 'libre'}`}
-                aria-pressed={d === day}
+                aria-pressed={picked ? picked.includes(d) : d === day}
+                disabled={!!picked && d < now}
                 aria-current={d === now ? 'date' : undefined}
-                onClick={() => setDay(d)}
+                onClick={() => (picked ? toggle(d) : setDay(d))}
               >
                 {Number(d.slice(8))}
                 <DayBars day={d} reservations={list} />
@@ -55,10 +60,23 @@ export function ReservationsPage() {
         </div>
       </section>
 
+      {picked ? (
+        <section>
+          <h2>{picked.length ? `${picked.length} ${picked.length === 1 ? 'día elegido' : 'días elegidos'}` : 'Toca los días que quieras'}</h2>
+          <p className="empty">No hace falta que sean seguidos. Toca otra vez un día para quitarlo.</p>
+          <div className="links">
+            <button className="btn-quiet" onClick={() => setPicked(null)}>Cancelar</button>
+            <button className="btn" disabled={!picked.length} onClick={() => setBulk(true)}>Continuar</button>
+          </div>
+        </section>
+      ) : (
       <section>
         <div className="section-head">
           <h2>{fmtLong(day)}</h2>
-          <button className="btn" onClick={() => setForm({})}>Reservar</button>
+          <span className="buttons">
+            <button className="btn-quiet" onClick={() => setPicked([])}>Varios días</button>
+            <button className="btn" onClick={() => setForm({})}>Reservar</button>
+          </span>
         </div>
         {selected.length ? (
           <ul className="list">
@@ -84,7 +102,9 @@ export function ReservationsPage() {
           <p className="empty">Libre todo el día.</p>
         )}
       </section>
+      )}
 
+      {bulk && picked && <BulkForm days={picked} onClose={() => setBulk(false)} onDone={() => { setBulk(false); setPicked(null) }} />}
       {form && <ReservationForm day={day} reservation={form.reservation} onClose={() => setForm(null)} />}
     </>
   )

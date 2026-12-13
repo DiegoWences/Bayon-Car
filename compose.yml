@@ -25,6 +25,7 @@ services:
       HOST: 0.0.0.0
       MODO_PRUEBA: ${MODO_PRUEBA:-}
       CODIGO_INICIAL: ${CODIGO_INICIAL:-}
+      LIMITE_GB: ${LIMITE_GB:-1} # solo para el indicador de espacio
     ports: ["127.0.0.1:8080:8080"]
 volumes:
   datos:

@@ -1,4 +1,5 @@
-import type { CarFile, Data, Tables } from './types'
+import { clearOffline, fileUrl } from './offline'
+import type { CarFile, Data, Reservation, Tables } from './types'
 
 const USER_KEY = 'bayoncar.usuario'
 export const OVERLAP = 'Esas fechas ya están reservadas'
@@ -9,7 +10,10 @@ let onUser: (id: string | null) => void = () => {}
 // código no puede leer, y es el servidor quien la comprueba en cada petición.
 function setUser(id: string | null) {
   if (id) localStorage.setItem(USER_KEY, id)
-  else localStorage.removeItem(USER_KEY)
+  else {
+    localStorage.removeItem(USER_KEY)
+    void clearOffline() // al salir no queda nada guardado en el móvil
+  }
   onUser(id)
 }
 
@@ -58,11 +62,13 @@ export const backend = {
   update: <T extends keyof Tables>(table: T, id: Tables[T]['id'], row: Partial<Tables[T]>) =>
     request<object>('PATCH', `/${table}/${id}`, row),
   remove: (table: 'events' | 'files' | 'reservations' | 'car_readings', id: string) => request<object>('DELETE', `/${table}/${id}`),
+  reserveMany: (body: { spans: Pick<Reservation, 'starts_at' | 'ends_at'>[]; all_day: boolean; reason: string | null }) =>
+    request<object>('POST', '/reservations/bulk', body),
   async upload(file: File, meta: FileMeta) {
     const form = new FormData()
     form.set('file', file)
     for (const [k, v] of Object.entries(meta)) if (v) form.set(k, v)
     await request('POST', '/files', form)
   },
-  fileUrl: (file: CarFile, download = false) => `/api/files/${file.id}${download ? '?download=1' : ''}`,
+  fileUrl: (file: CarFile, download = false) => fileUrl(file.id) + (download ? '?download=1' : ''),
 }

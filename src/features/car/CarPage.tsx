@@ -2,10 +2,9 @@ import { useState } from 'react'
 import { currentKm, fmtKm } from '../../lib/car'
 import { backend } from '../../lib/backend'
 import { useApp } from '../../lib/context'
-import { fmtDay, fromDay } from '../../lib/dates'
+import { fmtDay } from '../../lib/dates'
 import { Field, Form, Sheet } from '../../ui/Sheet'
 import { AccountsCard } from '../auth/AccountsCard'
-import { KmChart } from './KmChart'
 import { ReadingForm } from './ReadingForm'
 
 export function CarPage() {
@@ -13,11 +12,6 @@ export function CarPage() {
   const [open, setOpen] = useState<'km' | 'datos' | 'lecturas' | null>(null)
   const { car } = data
   const km = currentKm(data)
-  const points = [
-    ...data.readings.map((r) => ({ at: Date.parse(r.read_at), km: r.km })),
-    ...data.events.flatMap((e) => (e.km == null ? [] : [{ at: fromDay(e.happened_on, '12:00').getTime(), km: e.km }])),
-  ].sort((a, b) => a.at - b.at)
-  const hasChart = points.length > 1 && points[0].at < points.at(-1)!.at
   const service = [car.next_service_date && fmtDay(car.next_service_date), car.next_service_km != null && fmtKm(car.next_service_km)]
 
   const rows: [string, string | null][] = [
@@ -43,7 +37,6 @@ export function CarPage() {
           </div>
           <button className="btn" onClick={() => setOpen('km')}>Anotar km</button>
         </div>
-        {hasChart ? <KmChart points={points} /> : <p className="empty">Con dos anotaciones en fechas distintas verás aquí la evolución.</p>}
         {data.readings.length > 0 && <button className="btn-text" onClick={() => setOpen('lecturas')}>Ver todas las anotaciones</button>}
       </section>
 

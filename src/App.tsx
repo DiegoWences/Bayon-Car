@@ -8,6 +8,7 @@ import { HomePage } from './features/home/HomePage'
 import { ReservationsPage } from './features/reservations/ReservationsPage'
 import { backend } from './lib/backend'
 import { AppContext, errorText } from './lib/context'
+import { savedData, saveData, syncFiles } from './lib/offline'
 import type { Data } from './lib/types'
 import { Icon, type IconName } from './ui/Icon'
 
@@ -28,10 +29,14 @@ export function App() {
 
   const refresh = useCallback(async () => {
     try {
-      setData(await backend.load())
+      const fresh = await backend.load()
+      setData(fresh)
       setError('')
+      saveData(fresh)
+      syncFiles(fresh.files).catch(() => {}) // se reintenta en la próxima carga
     } catch (e) {
       setError(errorText(e))
+      setData((current) => current ?? savedData())
     }
   }, [])
 
@@ -76,7 +81,7 @@ export function App() {
   return (
     <AppContext value={{ data, me, refresh }}>
       {data.test && <p className="banner">Modo prueba: datos inventados</p>}
-      {error && <p className="banner banner-error" role="alert">{error}. Puede que veas datos antiguos.</p>}
+      {error && <p className="banner banner-error" role="alert">{error}. Estás viendo los últimos datos guardados.</p>}
       <main className="page">
         <Routes>
           <Route path="/" element={<HomePage />} />

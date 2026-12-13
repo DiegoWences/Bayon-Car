@@ -10,6 +10,17 @@ export function currentKm({ readings, events }: Pick<Data, 'readings' | 'events'
   return all.length ? Math.max(...all) : null
 }
 
+/** 1 GB = 1024 MB, como lo cuentan PostgreSQL y los planes de alojamiento. */
+export function fmtBytes(n: number) {
+  const mb = n / 1024 ** 2
+  return mb >= 1024 ? `${(mb / 1024).toLocaleString('es-ES', { maximumFractionDigits: 1 })} GB` : `${Math.ceil(mb)} MB`
+}
+
+export function storageLevel({ storage }: Pick<Data, 'storage'>): Alert['level'] | null {
+  const ratio = storage.used / storage.limit
+  return ratio >= 0.95 ? 'urgente' : ratio >= 0.8 ? 'aviso' : null
+}
+
 export type Alert = { id: string; text: string; level: 'aviso' | 'urgente' }
 const DAYS = 30
 const KM = 1500
@@ -39,6 +50,11 @@ export function alerts(data: Data, day = today()): Alert[] {
         level: left <= 0 ? 'urgente' : 'aviso',
         left: left / 50,
       })
+  }
+  const full = storageLevel(data)
+  if (full) {
+    const percent = Math.floor((data.storage.used / data.storage.limit) * 100)
+    out.push({ id: 'espacio', text: `Espacio para archivos: ${percent} % usado`, level: full, left: full === 'urgente' ? 0 : 30 })
   }
   return out.sort((a, b) => a.left - b.left).map(({ left: _, ...a }) => a)
 }

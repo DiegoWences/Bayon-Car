@@ -10,7 +10,8 @@ const db = connect(test ? await ensureDatabase('bayoncar_prueba') : undefined)
 await migrate(db)
 if (test) await seedTestData(db)
 
-const app = createApp(db, { test, setupCode: process.env.CODIGO_INICIAL })
+const storageLimit = Number(process.env.LIMITE_GB || 1) * 1024 ** 3
+const app = createApp(db, { test, setupCode: process.env.CODIGO_INICIAL, storageLimit })
 app.use('*', serveStatic({
   root: './dist',
   onFound: (path, c) => c.header('Cache-Control', /[\\/]assets[\\/]/.test(path) ? 'public, max-age=31536000, immutable' : 'no-cache'),

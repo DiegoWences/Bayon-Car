@@ -25,6 +25,10 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png}'],
         navigateFallbackDenylist: [/^\/api\//], // abrir un PDF no debe cargar la app
+        // Los archivos ya vistos, y los importantes (src/lib/offline.ts), se abren sin conexión.
+        runtimeCaching: [
+          { urlPattern: /\/api\/files\/[\w-]+$/, handler: 'CacheFirst', options: { cacheName: 'papeles', cacheableResponse: { statuses: [200] } } },
+        ],
       },
     }),
   ],

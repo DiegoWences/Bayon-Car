@@ -146,6 +146,18 @@ describe('reservas', () => {
     const r = await Promise.all([1, 2, 3, 4].map((i) => reserve(i % 2 ? 'diego' : 'hermana', '2027-01-10T10:00Z', '2027-01-10T14:00Z')))
     expect(r.filter((x) => x.status === 201)).toHaveLength(1)
   })
+  it('varios días sueltos: entran todos o ninguno', async () => {
+    const day = (d: string) => ({ starts_at: `2027-02-${d}T00:00+01:00`, ends_at: `2027-02-${d}T23:00+01:00` })
+    const bulk = (who: string, ...d: string[]) => call(who, 'POST', '/reservations/bulk', { spans: d.map(day), all_day: true, reason: 'Trabajo' })
+    expect((await bulk('diego', '01', '03', '10')).json).toEqual({ count: 3 })
+    expect((await bulk('hermana', '02', '03', '04')).status).toBe(409)
+    const { reservations } = (await call('hermana', 'GET', '/data')).json
+    expect(reservations).toHaveLength(3)
+    expect(reservations.every((r: { user_id: string; reason: string }) => r.user_id === ids.diego && r.reason === 'Trabajo')).toBe(true)
+    for (const body of [{}, { spans: [] }, { spans: [null] }, { spans: Array(101).fill(day('20')) }])
+      expect((await call('diego', 'POST', '/reservations/bulk', body)).status).toBe(400)
+    expect((await call(null, 'POST', '/reservations/bulk', { spans: [day('20')] })).status).toBe(401)
+  })
   it('los dos la ven, pero solo su dueño la cambia o borra', async () => {
     const { id } = (await reserve('diego', '2027-01-10T10:00Z', '2027-01-10T14:00Z')).json
     expect((await call('hermana', 'GET', '/data')).json.reservations[0].user_id).toBe(ids.diego)
@@ -178,6 +190,13 @@ describe('historial, km y archivos', () => {
     expect((await upload('diego', '<script>alert(1)</script>', 'foto.jpg')).status).toBe(400)
     expect((await upload('diego', new Uint8Array(21 * 1024 * 1024), 'x.pdf')).status).toBe(413)
     expect((await call('diego', 'GET', '/data')).json.files).toHaveLength(0)
+  })
+  it('admite «compra», ya no «permiso», e informa del espacio usado', async () => {
+    expect((await upload('diego', '%PDF-1.4', 'a.pdf', { category: 'compra' })).status).toBe(201)
+    expect((await upload('diego', '%PDF-1.4', 'a.pdf', { category: 'permiso' })).status).toBe(400)
+    const { storage } = (await call('diego', 'GET', '/data')).json
+    expect(storage.used).toBeGreaterThan(1_000_000)
+    expect(storage.limit).toBe(1024 ** 3)
   })
   it('borrar una avería borra también sus fotos', async () => {
     const { id } = (await call('diego', 'POST', '/events', { kind: 'averia', title: 'Golpe', happened_on: '2027-01-01' })).json

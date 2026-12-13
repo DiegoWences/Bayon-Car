@@ -52,10 +52,10 @@ export function FileSheet({ file, onClose }: { file: CarFile; onClose: () => voi
   )
 }
 
-export function UploadForm({ onClose }: { onClose: () => void }) {
+export function UploadForm({ initial, onClose }: { initial: CarFile['category']; onClose: () => void }) {
   const { refresh } = useApp()
   const [files, setFiles] = useState<File[]>([])
-  const [category, setCategory] = useState<CarFile['category']>('seguro')
+  const [category, setCategory] = useState(initial)
   const [expires, setExpires] = useState('')
   return (
     <Sheet title="Subir papeles o fotos" onClose={onClose}>

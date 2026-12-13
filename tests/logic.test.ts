@@ -52,11 +52,16 @@ describe('avisos', () => {
   const data = {
     car: { itv_date: '2027-01-20', insurance_date: '2027-06-01', next_service_date: '2026-12-30', next_service_km: 30000 },
     files: [],
+    storage: { used: 1, limit: 100 },
     events: [{ km: 29000 }, { km: null }],
     readings: [{ km: 28000 }],
   } as unknown as Data
 
   it('usa el dato de km más alto', () => expect(currentKm(data)).toBe(29000))
+  it('avisa cuando queda poco espacio', () => {
+    const at = (used: number) => alerts({ ...data, storage: { used, limit: 100 } }, '2027-01-05').find((a) => a.id === 'espacio')
+    expect([at(79), at(80)?.level, at(95)?.level]).toEqual([undefined, 'aviso', 'urgente'])
+  })
   it('avisa de lo vencido y lo próximo, y calla lo lejano', () => {
     const a = alerts(data, '2027-01-05')
     expect(a.map((x) => [x.id, x.level])).toEqual([

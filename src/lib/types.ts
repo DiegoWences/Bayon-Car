@@ -17,7 +17,7 @@ export const EVENT_STATUS = { pendiente: 'Pendiente', en_taller: 'En el taller',
 export const FILE_CATEGORIES = {
   seguro: 'Seguro',
   itv: 'ITV',
-  permiso: 'Permiso',
+  compra: 'Compra',
   factura: 'Factura',
   manual: 'Manual',
   foto: 'Foto',
@@ -75,6 +75,7 @@ export type Tables = {
 
 export type Data = {
   test: boolean
+  storage: { used: number; limit: number }
   profiles: Profile[]
   car: Car
   events: CarEvent[]
