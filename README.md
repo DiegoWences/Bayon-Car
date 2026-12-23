@@ -18,7 +18,7 @@ La app queda en http://localhost:8080 y vuelve a arrancar sola cada vez que se a
 
 ## Modo prueba
 
-Con `MODO_PRUEBA=1` en `.env` se entra con un botón, como Diego o como su hermana, sobre una base aparte (`bayoncar_prueba`) con datos inventados. La base real, `bayoncar`, no se toca. **Nunca debe estar activo en internet.** Para desactivarlo, borra esa línea y ejecuta `docker compose up -d`.
+Con `MODO_PRUEBA=1` en `.env` se entra con un botón, como Diego o como Nayla, sobre una base aparte (`bayoncar_prueba`) con datos inventados. La base real, `bayoncar`, no se toca. **Nunca debe estar activo en internet.** Para desactivarlo, borra esa línea y ejecuta `docker compose up -d`.
 
 Para empezar de cero las pruebas:
 

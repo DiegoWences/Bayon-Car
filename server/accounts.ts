@@ -42,7 +42,7 @@ export async function seedTestData(db: pg.Pool) {
   if (await hasUsers(db)) return
   const locked = () => randomBytes(32).toString('hex') // nadie conoce la contraseña: solo se entra con el botón
   const diego = await createAccount(db, { name: 'Diego', email: 'diego@prueba.local', password: locked() }, 'azul')
-  const sister = await createAccount(db, { name: 'Hermana', email: 'hermana@prueba.local', password: locked() }, 'naranja')
+  const nayla = await createAccount(db, { name: 'Nayla', email: 'nayla@prueba.local', password: locked() }, 'naranja')
   const at = (n: number) => `((now() at time zone 'Europe/Madrid')::date + ${n})::timestamp at time zone 'Europe/Madrid'`
   await db.query(`update car set plate = '0000 BBB', itv_date = current_date + 21, insurance_date = current_date + 190,
     next_service_date = current_date + 120, next_service_km = 30000`)
@@ -51,11 +51,11 @@ export async function seedTestData(db: pg.Pool) {
       ($2, ${at(0)}, ${at(2)}, true, 'Trabajo'),
       ($1, ${at(3)} + interval '10 hours', ${at(3)} + interval '14 hours', false, 'Compra'),
       ($2, ${at(3)} + interval '14 hours', ${at(3)} + interval '20 hours', false, null),
-      ($1, ${at(6)}, ${at(10)}, true, 'Viaje a la playa')`, [diego, sister])
+      ($1, ${at(6)}, ${at(10)}, true, 'Viaje a la playa')`, [diego, nayla])
   await db.query(
     `insert into events (kind, title, description, happened_on, km, cost, workshop, status, created_by) values
       ('averia', 'Ruido al frenar', 'Chirrido delante a la derecha, sobre todo en frío.', current_date - 6, 28310, null, null, 'pendiente', $2),
-      ('revision', 'Revisión anual', 'Aceite y filtros.', current_date - 240, 20150, 214.50, 'Taller de ejemplo', 'resuelta', $1)`, [diego, sister])
+      ('revision', 'Revisión anual', 'Aceite y filtros.', current_date - 240, 20150, 214.50, 'Taller de ejemplo', 'resuelta', $1)`, [diego, nayla])
   await db.query(
     `insert into car_readings (km, read_at, created_by)
      select km, now() - make_interval(days => d), $1

@@ -38,8 +38,8 @@ function TestLogin() {
   return (
     <>
       <p>Modo prueba, con datos inventados. Elige quién eres; para cambiar de persona, cierra sesión en Coche.</p>
-      <button className="btn" onClick={() => enter('azul')}>Entrar como Diego</button>
-      <button className="btn" onClick={() => enter('naranja')}>Entrar como tu hermana</button>
+      <button className="btn azul" onClick={() => enter('azul')}>Entrar como Diego</button>
+      <button className="btn naranja" onClick={() => enter('naranja')}>Entrar como Nayla</button>
       {error && <p className="error" role="alert">{error}</p>}
     </>
   )

@@ -24,13 +24,21 @@ export function HomePage() {
 
   return (
     <>
-      <section className="hero">
+      <section className={`hero ${now ? person(now.user_id).color : ''}`}>
         <div className="hero-top">
           {data.car.plate ? <span className="plate"><b>E</b>{data.car.plate}</span> : <span>{data.car.model}</span>}
           <span>{fmtLong(new Date())}</span>
         </div>
         <h1>{!now ? 'El coche está libre' : now.user_id === me.id ? 'Lo tienes tú' : `Lo tiene ${person(now.user_id).name}`}</h1>
         <p>{now ? describeSpan(now) : next ? `Próxima: ${person(next.user_id).name}, ${describeSpan(next)}` : 'No hay reservas próximas'}</p>
+        <button className="btn btn-light" onClick={() => setOpen('reservar')}>Reservar</button>
+      </section>
+
+      <section>
+        <div className="section-head">
+          <h2>Próximos 7 días</h2>
+          <span className="legend">{data.profiles.map((p) => <Person key={p.id} {...p} />)}</span>
+        </div>
         <ol className="week">
           {week.map((d) => (
             <li key={d}>
@@ -40,10 +48,6 @@ export function HomePage() {
             </li>
           ))}
         </ol>
-        <div className="hero-foot">
-          <span className="legend">{data.profiles.map((p) => <Person key={p.id} {...p} />)}</span>
-          <button className="btn btn-light" onClick={() => setOpen('reservar')}>Reservar</button>
-        </div>
       </section>
 
       <section className="row-card">
